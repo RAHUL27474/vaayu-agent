@@ -5,3 +5,6 @@ public/uploads/*
 
 .vercel
 .env*
+
+# Supplier API docs and keys: private, never on GitHub
+hotel api documentation/
