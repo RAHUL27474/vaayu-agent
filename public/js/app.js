@@ -20,9 +20,13 @@ document.addEventListener('click', async (e) => {
   if (!btn) return;
   try {
     await navigator.clipboard.writeText(btn.dataset.copy);
-    const old = btn.textContent;
-    btn.textContent = 'Copied ✓';
-    setTimeout(() => { btn.textContent = old; }, 1500);
+    // A button with a .oc-tap label only swaps that label, so its layout stays put.
+    const target = btn.querySelector('.oc-tap') || btn;
+    if (btn.classList.contains('copied')) return;
+    const old = target.innerHTML;
+    target.textContent = 'Copied ✓';
+    btn.classList.add('copied');
+    setTimeout(() => { target.innerHTML = old; btn.classList.remove('copied'); }, 1500);
   } catch {
     window.prompt('Copy this:', btn.dataset.copy);
   }

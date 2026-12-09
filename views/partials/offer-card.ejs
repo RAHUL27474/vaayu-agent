@@ -4,25 +4,33 @@
   const place = ['Dubai', 'Bali', 'Vietnam', 'Cambodia', 'United Kingdom', 'Europe'].find((d) => txt.toLowerCase().includes(d.toLowerCase()))
     || (/\b(UK|London|Edinburgh)\b/.test(txt) ? 'United Kingdom' : /(Paris|Swiss|Schengen|Rome|Italy|Spain|France)/i.test(txt) ? 'Europe' : null);
   const badge = o.discount_type && o.code ? (o.discount_type === 'percent' ? `${o.discount_value}% off` : `${inr(o.discount_value)} off`) : null;
+  // "Dubai hotels: 4th night free" → the headline is the part after the colon, the label the part before.
+  const [lead, ...rest] = String(o.title).split(':');
+  const headline = rest.length ? rest.join(':').trim() : o.title;
+  const label = rest.length ? lead.trim() : null;
+  const daysLeft = o.valid_until ? Math.round((Date.parse(o.valid_until + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5) : null;
+  const photo = place ? cover({ destination: place }, 1024) : cover({ city: ['Hoi An', 'Lucerne', 'Venice', 'Ha Long', 'Paris'][(o.id || 0) % 5] }, 1024);
 %>
-<div class="offer deal">
-  <% const photo = place ? cover({ destination: place }, 640) : cover({ city: ['Hoi An', 'Lucerne', 'Venice', 'Ha Long', 'Paris'][(o.id || 0) % 5] }, 640); %>
-  <div class="deal-img" style="background-image:url('<%= photo %>')">
-    <% if (badge) { %><span class="deal-badge"><%= badge %></span><% } %>
-    <% if (place) { %><span class="deal-place"><%= place %></span><% } %>
+<div class="deal-cell"><article class="offer deal">
+  <div class="deal-img">
+    <img src="<%= photo %>" alt="" loading="lazy">
+    <span class="deal-badge"><%= badge || 'Deal' %></span>
+    <% if (place) { %><span class="deal-place"><%- icon('mapPin') %><%= place %></span><% } %>
   </div>
   <div class="offer-main">
-    <b class="offer-title"><%= o.title %></b>
+    <% if (label) { %><span class="deal-kicker"><%= label %></span><% } %>
+    <b class="offer-title"><%= headline %></b>
     <% if (o.body) { %><p><%= o.body %></p><% } %>
-    <div class="offer-meta">
-      <% if (o.valid_until) { %><span>Valid till <%= fmtDate(o.valid_until) %></span><% } else { %><span>Ongoing</span><% } %>
-      <% if (o.link) { %><a href="<%= o.link %>">View details</a><% } %>
-    </div>
     <% if (badge) { %>
     <div class="offer-use"><b><%= badge %></b><%= o.max_discount ? ` up to ${inr(o.max_discount)}` : '' %> what you pay VaayuTrip<%= o.min_amount ? ` on ${inr(o.min_amount)}+` : '' %>. Enter the code on a quote, under Summary, before you book.</div>
     <% } %>
+    <div class="offer-meta">
+      <% if (daysLeft !== null && daysLeft <= 14) { %><span class="deal-ends"><%- icon('clock') %><%= daysLeft <= 0 ? 'Ends today' : daysLeft === 1 ? 'Ends tomorrow' : `Ends in ${daysLeft} days` %></span><% } %>
+      <span><%= o.valid_until ? `Valid till ${fmtDate(o.valid_until)}` : 'No end date' %></span>
+      <% if (o.link) { %><a class="deal-link" href="<%= o.link %>">View details<%- icon('arrowRight') %></a><% } %>
+    </div>
   </div>
   <% if (o.code) { %>
-    <button type="button" class="offer-code" data-copy="<%= o.code %>" title="Copy code"><small>Code · tap to copy</small><%= o.code %></button>
+    <button type="button" class="offer-code" data-copy="<%= o.code %>" title="Copy code <%= o.code %>"><small>Use code</small><span class="oc-code"><%= o.code %></span><span class="oc-tap"><%- icon('copy') %>Copy</span></button>
   <% } %>
-</div>
+</article></div>

@@ -2155,7 +2155,6 @@ body.app .card.flush, body.app .card.kpis { padding: 0; }
 .deals .offer-strip { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .dest-tile > span { padding-top: 40px; background: linear-gradient(180deg, transparent, rgba(0, 20, 38, .6) 40%, rgba(0, 20, 38, .9)); }
 .dest-tile small { opacity: 1; color: #d9ecf7; }
-@media (min-width: 1101px) { .deals .offer.deal { grid-template-columns: minmax(0, 1fr) auto; } }
 
 /* Dashboard search: each service tab shows its own fields (no JavaScript needed) */
 .book-panel .bf { display: none; }
@@ -2951,3 +2950,54 @@ img.ag-mark { object-fit: cover; object-position: left center; background: #fff;
 .btn-excel svg { color: #15803d; }
 :root[data-theme="dark"] .btn-excel svg { color: #4ade80; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-excel svg { color: #4ade80; } }
+
+/* Deals refresh: a ticket — photo, the deal, and a tear-off code stub. Each card sits in a .deal-cell
+   container: narrow cards stack (photo, text, code strip); wide ones lay out photo | text | code. */
+.deal-cell { container-type: inline-size; min-width: 0; }
+.deal-cell .offer.deal { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; border-radius: 14px; transition: box-shadow .18s, transform .18s; }
+.deal-cell .offer.deal:hover { box-shadow: 0 10px 28px rgba(15, 23, 42, .10); transform: translateY(-1px); }
+.deal-cell .offer.deal .deal-img { grid-column: 1; height: 160px; overflow: hidden; background: var(--navbar); }
+.deal-cell .offer.deal .deal-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.deal-cell .offer.deal:hover .deal-img img { transform: scale(1.04); }
+.deal-cell .offer.deal .deal-img::after { background: linear-gradient(180deg, rgba(0, 25, 45, .15), transparent 35%, transparent 55%, rgba(0, 25, 45, .6)); z-index: 0; }
+.deal-cell .offer.deal .deal-badge { border-radius: 999px; padding: 4px 11px; font-size: 12px; }
+.deal-cell .offer.deal .deal-place { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; text-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+.deal-cell .offer.deal .deal-place .i { width: 14px; height: 14px; }
+.deal-cell .offer.deal .offer-main { padding: 16px 20px; display: flex; flex-direction: column; }
+.deal-kicker { display: block; margin-bottom: 3px; color: var(--brand-700); font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.deal-cell .offer.deal .offer-title { font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.deal-cell .offer.deal .offer-main p { font-size: 13.5px; line-height: 1.5; max-width: 70ch; }
+.deal-cell .offer.deal .offer-meta { margin-top: auto; padding-top: 12px; align-items: center; }
+.deal-ends { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; background: #fff4e5; color: #b45309; font-weight: 600; }
+.deal-ends .i { width: 13px; height: 13px; }
+.deal-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.deal-link .i { width: 14px; height: 14px; transition: transform .15s; }
+.deal-link:hover .i { transform: translateX(2px); }
+/* the code stub: a strip under the text, behind a dashed tear line with two punched notches */
+.deal-cell .offer.deal .offer-code { position: relative; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 6px 10px; min-width: 0; padding: 12px 20px; border: 0; border-top: 2px dashed var(--line-strong); background: var(--brand-50); overflow: visible; }
+.deal-cell .offer.deal .offer-code::before, .deal-cell .offer.deal .offer-code::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); }
+.deal-cell .offer.deal .offer-code::before { left: -10px; }
+.deal-cell .offer.deal .offer-code::after { right: -10px; }
+.deal-cell .offer.deal .offer-code small { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.oc-code { font: 800 17px/1.1 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .08em; color: var(--brand-700); }
+.oc-tap { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 6px 13px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink-2); font: 600 12.5px var(--font); letter-spacing: 0; transition: background .15s, color .15s; }
+.oc-tap .i { width: 13px; height: 13px; }
+.deal-cell .offer.deal .offer-code:hover .oc-tap { background: var(--brand); border-color: var(--brand); color: #fff; }
+.deal-cell .offer.deal .offer-code.copied .oc-tap { background: #16a34a; border-color: #16a34a; color: #fff; }
+/* wide card: photo | text | code stub on the right */
+@container (min-width: 720px) {
+  .deal-cell .offer.deal { grid-template-columns: 300px minmax(0, 1fr) auto; grid-template-rows: 1fr; min-height: 180px; }
+  .deal-cell .offer.deal .deal-img { height: auto; }
+  .deal-cell .offer.deal .offer-main { padding: 20px 24px; }
+  .deal-cell .offer.deal .offer-title { font-size: 20px; }
+  .deal-cell .offer.deal .offer-code { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 6px; min-width: 170px; padding: 18px 22px; border-top: 0; border-left: 2px dashed var(--line-strong); }
+  .deal-cell .offer.deal .offer-code::before, .deal-cell .offer.deal .offer-code::after { left: -10px; right: auto; }
+  .deal-cell .offer.deal .offer-code::before { top: -10px; }
+  .deal-cell .offer.deal .offer-code::after { top: auto; bottom: -10px; }
+  .oc-code { font-size: 19px; }
+  .oc-tap { margin: 4px 0 0; }
+}
+.deals .offer-strip { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.deals .offer-strip:has(> .deal-cell:only-child) { grid-template-columns: minmax(0, 1fr); }
+:root[data-theme="dark"] .deal-ends { background: rgba(245, 158, 11, .15); color: #fbbf24; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .deal-ends { background: rgba(245, 158, 11, .15); color: #fbbf24; } }
