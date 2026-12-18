@@ -1,0 +1,23 @@
+<div class="page-head">
+  <div><h1>Flight bookings</h1><p>Live flights you have booked, held or priced.</p></div>
+  <a class="btn btn-primary" href="/agent/air"><%- icon('plane') %>Search flights</a>
+</div>
+<% if (!orders.length) { %>
+  <div class="card empty"><span class="big"><%- icon('plane') %></span><strong>No flight bookings yet</strong><p>Search a route, check the price and book or hold the seats.</p></div>
+<% } else { %>
+<div class="card flush">
+  <table class="table">
+    <thead><tr><th>Flight</th><th>Travel</th><th>Travellers</th><th>PNR</th><th>Status</th><th class="num">You pay</th></tr></thead>
+    <% orders.forEach(o => { const pnr = Object.values(o.pnrs || {})[0]; const badge = { booked: 'booked', held: 'pending', cancelled: 'cancelled', failed: 'cancelled', released: 'expired', cancelling: 'cancel_requested', unknown: 'pending' }[o.status] || 'draft'; %>
+      <tr class="click" data-href="/agent/air/orders/<%= o.id %>">
+        <td><b><%= o.title %></b><br><small class="muted"><%= o.code %></small></td>
+        <td><%= fmtDate(o.travel_date) %><%= o.return_date ? ' – ' + fmtDate(o.return_date) : '' %></td>
+        <td><%= (o.travellers || []).map(t => `${t.fN} ${t.lN}`).join(', ') || '—' %></td>
+        <td><%= pnr || '—' %></td>
+        <td><span class="badge <%= badge %>"><%= STATUS[o.status] || o.status %></span></td>
+        <td class="num"><%= inr(o.price) %></td>
+      </tr>
+    <% }) %>
+  </table>
+</div>
+<% } %>

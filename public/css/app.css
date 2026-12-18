@@ -3001,3 +3001,25 @@ img.ag-mark { object-fit: cover; object-position: left center; background: #fff;
 .deals .offer-strip:has(> .deal-cell:only-child) { grid-template-columns: minmax(0, 1fr); }
 :root[data-theme="dark"] .deal-ends { background: rgba(245, 158, 11, .15); color: #fbbf24; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .deal-ends { background: rgba(245, 158, 11, .15); color: #fbbf24; } }
+
+/* Live flights: result rows, fare choices, traveller blocks */
+.air-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
+.air-main { display: grid; gap: 10px; align-content: start; }
+.air-airline { display: flex; flex-direction: column; }
+.air-airline small, .air-leg small, .air-fare small { display: block; font-size: 12px; color: var(--muted); }
+.air-leg { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 10px; align-items: center; }
+.air-leg b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.air-leg > div:last-child { text-align: right; }
+.air-line { text-align: center; }
+.air-line span { display: block; height: 1px; background: var(--line-strong); margin: 3px 0; }
+.air-fares { display: grid; gap: 6px; align-content: start; }
+.air-fare { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-weight: 500; }
+.air-fare:hover { border-color: var(--line-strong); }
+.air-fare:has(input:checked) { border-color: var(--brand); background: var(--brand-50); }
+.air-fare input { margin-top: 3px; flex-shrink: 0; }
+.air-fare b { font-size: 15px; }
+.air-go { position: sticky; bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; box-shadow: var(--shadow-md, 0 6px 20px rgba(0,0,0,.12)); }
+fieldset.pax { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 0; margin: 0 0 14px; }
+fieldset.pax legend { font-weight: 600; font-size: 13px; padding: 0 6px; }
+@media (max-width: 760px) { .air-row { grid-template-columns: 1fr; } }
+.btn-block { display: flex; width: 100%; justify-content: center; }

@@ -33,7 +33,7 @@
       L('/admin', 'dashboard', 'Dashboard'),
       L('/admin/agents', 'building', 'Agents'),
       L('/admin/topups', 'topup', 'Top-ups', typeof pendingTopups !== 'undefined' && pendingTopups ? pendingTopups : ''),
-      L('/admin/bookings', 'clipboard', 'Bookings'),
+      L('/admin/bookings', 'clipboard', 'Bookings'), L('/admin/air', 'plane', 'Live flights'),
       L('/admin/invoices', 'receipt', 'Invoices'),
       L('/admin/tickets', 'message', 'Support', typeof openTickets !== 'undefined' && openTickets ? openTickets : ''),
       L('/backend/booking-requests', 'clipboard', 'Requests', typeof pendingRequests !== 'undefined' && pendingRequests ? pendingRequests : ''),
@@ -61,7 +61,7 @@
   } else {
     menu = [
       L('/agent', 'dashboard', 'Dashboard'),
-      G('Book', 'search', [L('/agent/vaayutrip-packages', 'briefcase', 'Ready packages'), L('/agent/hotels', 'bed', 'Hotels'), L('/agent/flights', 'plane', 'Airfares'), L('/agent/activities', 'ticket', 'Activities'), L('/agent/transfers', 'car', 'Transfers'), L('/agent/visas', 'passport', 'Visas'), L('/agent/insurance', 'shield', 'Travel insurance')]),
+      G('Book', 'search', [L('/agent/vaayutrip-packages', 'briefcase', 'Ready packages'), L('/agent/hotels', 'bed', 'Hotels'), ...(typeof liveFlights !== 'undefined' && liveFlights ? [L('/agent/air', 'plane', 'Flights')] : []), L('/agent/flights', 'plane', typeof liveFlights !== 'undefined' && liveFlights ? 'Fixed airfares' : 'Airfares'), L('/agent/activities', 'ticket', 'Activities'), L('/agent/transfers', 'car', 'Transfers'), L('/agent/visas', 'passport', 'Visas'), L('/agent/insurance', 'shield', 'Travel insurance')]),
       L('/agent/quotes', 'file', 'Quotes'),
       L('/agent/bookings', 'clipboard', 'Bookings'),
       L('/agent/leads', 'target', 'Leads'),

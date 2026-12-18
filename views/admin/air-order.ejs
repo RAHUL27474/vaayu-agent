@@ -1,0 +1,41 @@
+<% const o = order; const hm = (iso) => (iso || '').slice(11, 16); %>
+<a href="/admin/air"><%- icon('arrowLeft') %>Live flights</a>
+<div class="page-head">
+  <div><h1><%= o.title %></h1><p><%= o.code %> · <a href="/admin/agents/<%= owner.id %>"><%= owner.name %></a> · <span class="badge <%= o.status === 'booked' ? 'booked' : ['cancelled', 'failed'].includes(o.status) ? 'cancelled' : 'pending' %>"><%= STATUS[o.status] || o.status %></span></p></div>
+  <form method="post" action="/admin/air/<%= o.id %>/refresh"><button class="btn"><%- icon('activity') %>Check with Tripjack</button></form>
+</div>
+<% if (o.status === 'unknown') { %><div class="alert error"><%- icon('help') %><div>Tripjack's answer was lost while issuing. The agent has paid. Check the booking in Tripjack (ref <%= o.tj_booking_id %>), then press "Check with Tripjack": a ticketed order becomes Booked, a failed one is refunded in full.</div></div><% } %>
+<% if (o.note) { %><div class="alert info"><%- icon('help') %><div><%= o.note %></div></div><% } %>
+<div class="split">
+  <div>
+    <div class="card flush">
+      <div class="card-head"><h2 class="h3">Flights</h2></div>
+      <table class="table">
+        <% o.segments.forEach(s => { %><tr><td><b><%= s.flight %></b> <small class="muted"><%= s.airline %></small></td><td><%= s.from %> <%= fmtDate(s.dep.slice(0, 10)) %> <%= hm(s.dep) %></td><td><%= s.to %> <%= hm(s.arr) %></td><td><b><%= (o.pnrs || {})[`${s.from}-${s.to}`] || '' %></b></td></tr><% }) %>
+      </table>
+    </div>
+    <div class="card flush">
+      <div class="card-head"><h2 class="h3">Travellers</h2></div>
+      <table class="table">
+        <% (o.travellers || []).forEach(t => { %><tr><td><b><%= t.ti %> <%= t.fN %> <%= t.lN %></b></td><td><%= t.pt %></td><td><%= t.dob ? fmtDate(t.dob) : '' %></td><td><%= t.pNum || '' %></td></tr><% }) %>
+      </table>
+      <p class="muted" style="padding:0 18px 14px;font-size:13px"><%= [o.contact.email, o.contact.phone].filter(Boolean).join(' · ') %></p>
+    </div>
+  </div>
+  <div class="side-sticky">
+    <div class="card">
+      <dl class="kv">
+        <dt>Tripjack ref</dt><dd><%= o.tj_booking_id %></dd>
+        <% if (Object.keys(o.pnrs || {}).length) { %><dt>PNR</dt><dd><%= Object.entries(o.pnrs).map(([k, v]) => `${v} (${k})`).join(", ") %></dd><% } %>
+        <dt>Tripjack fare</dt><dd><%= inr(o.fare_total) %></dd>
+        <dt>Agent pays</dt><dd><b><%= inr(o.price) %></b> (margin <%= o.margin_pct %>%)</dd>
+        <dt>Travel</dt><dd><%= fmtDate(o.travel_date) %><%= o.return_date ? ' – ' + fmtDate(o.return_date) : '' %></dd>
+        <% if (o.hold_until) { %><dt>Hold until</dt><dd><%= o.hold_until %></dd><% } %>
+        <% if (o.amendment_id) { %><dt>Amendment</dt><dd><%= o.amendment_id %></dd><% } %>
+        <% if (o.refund != null) { %><dt>Refunded</dt><dd><%= inr(o.refund) %></dd><% } %>
+        <dt>Created</dt><dd><%= o.created_at %></dd>
+      </dl>
+      <% if (o.booking_id) { %><a class="btn btn-block" style="margin-top:12px" href="/admin/bookings/<%= o.booking_id %>"><%- icon('clipboard') %>Booking &amp; invoice</a><% } %>
+    </div>
+  </div>
+</div>

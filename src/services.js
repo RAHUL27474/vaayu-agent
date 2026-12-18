@@ -309,7 +309,8 @@ async function bookable(agencyId, quoteId, { skipApproval = false } = {}) {
  * Books a quote: pays VaayuTrip the net amount from the wallet first, then the credit line.
  * online: rupees just paid online for this booking (already added to the wallet); such a booking never uses credit.
  */
-async function bookQuote(agencyId, quoteId, { online = 0, skipApproval = false } = {}) {
+// quiet: no "booking confirmed" notifications (live flights send their own once the airline has issued the ticket).
+async function bookQuote(agencyId, quoteId, { online = 0, skipApproval = false, quiet = false } = {}) {
   return await tx(async () => {
     // Row locks: a second booking for this agency (or of this quote) waits until this one has paid.
     const agency = await one('SELECT * FROM agencies WHERE id = ? FOR UPDATE', agencyId);
@@ -356,14 +357,14 @@ async function bookQuote(agencyId, quoteId, { online = 0, skipApproval = false }
     if (full.quote.lead_id) await run("UPDATE leads SET status = 'won' WHERE id = ?", full.quote.lead_id);
 
     await issueInvoice(agency, quoteId, 'b2b', bookingId);
-    await notify(null, 'New booking', `${agency.name} booked ${full.quote.title} (${bookingCode})`, `/admin/bookings/${bookingId}`);
-    await notify(agencyId, 'Booking confirmed', `${full.quote.title} is confirmed. Booking ID ${bookingCode}.`, `/agent/bookings/${bookingId}`);
+    if (!quiet) await notify(null, 'New booking', `${agency.name} booked ${full.quote.title} (${bookingCode})`, `/admin/bookings/${bookingId}`);
+    if (!quiet) await notify(agencyId, 'Booking confirmed', `${full.quote.title} is confirmed. Booking ID ${bookingCode}.`, `/agent/bookings/${bookingId}`);
     return bookingId;
   });
 }
 
 /** Refunds go back to the credit line first (up to what was drawn), the rest to the wallet. */
-async function approveCancellation(bookingId, refund) {
+async function approveCancellation(bookingId, refund, { quiet = false } = {}) { // quiet: the caller notifies
   return await tx(async () => {
     const b = await one('SELECT * FROM bookings WHERE id = ? FOR UPDATE', bookingId);
     if (!b || b.status === 'cancelled') throw new AppError('Booking not found or already cancelled');
@@ -376,7 +377,7 @@ async function approveCancellation(bookingId, refund) {
     if (b.quote_id) {
       await run("UPDATE quotes SET status = 'cancelled' WHERE id = ?", b.quote_id);
     }
-    await notify(b.agency_id, 'Cancellation approved', `${b.code}: ₹${refund.toLocaleString('en-IN')} refunded.`, `/agent/bookings/${bookingId}`);
+    if (!quiet) await notify(b.agency_id, 'Cancellation approved', `${b.code}: ₹${refund.toLocaleString('en-IN')} refunded.`, `/agent/bookings/${bookingId}`);
   });
 }
 

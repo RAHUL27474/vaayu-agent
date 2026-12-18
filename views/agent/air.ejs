@@ -1,0 +1,96 @@
+<%
+  const hm = (iso) => (iso || '').slice(11, 16);
+  const dayOf = (iso) => fmtDate((iso || '').slice(0, 10));
+  const dur = (m) => (m ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : '');
+  const stopsText = (leg) => (!leg ? '' : leg.stops ? `${leg.stops} stop${leg.stops > 1 ? 's' : ''} via ${leg.via.join(', ')}` : 'Non-stop');
+  const party = [q.adults && plural(q.adults, 'adult'), q.children && plural(q.children, 'child', 'children'), q.infants && plural(q.infants, 'infant')].filter(Boolean).join(', ');
+  const groups = result ? result.groups : {};
+  const isCombo = Boolean(groups.COMBO);
+  const lists = isCombo ? [['combo', 'Flights', groups.COMBO]] : [['onward', q.trip === 'return' ? `${q.from} → ${q.to} · ${fmtDate(q.date)}` : 'Flights', groups.ONWARD || []]].concat(q.trip === 'return' && !isCombo ? [['back', `${q.to} → ${q.from} · ${fmtDate(q.ret)}`, groups.RETURN || []]] : []);
+  const any = lists.some(([, , l]) => l.length);
+%>
+<div class="page-head">
+  <div><h1>Flights</h1><p>Live fares from the airlines through Tripjack. Price shown is what you pay VaayuTrip for the whole party; add your markup on the quote.</p></div>
+  <a class="btn" href="/agent/air/orders"><%- icon('clipboard') %>Flight bookings</a>
+</div>
+<% if (!liveFlights) { %>
+  <div class="card empty"><span class="big"><%- icon('plane') %></span><strong>Live flights are not switched on yet</strong><p>VaayuTrip is connecting airline booking. Meanwhile, see the fixed <a href="/agent/flights">airfares</a> or ask support for a fare.</p></div>
+<% } else { %>
+<% if (flightTest) { %><div class="alert info"><%- icon('help') %><div>Test mode: fares and bookings come from Tripjack's test system. No real tickets are issued.</div></div><% } %>
+<form class="card air-search" method="get" action="/agent/air" role="search" aria-label="Search flights">
+  <datalist id="airports"><% airports.forEach(([c, n]) => { %><option value="<%= c %>"><%= n %></option><% }) %></datalist>
+  <div class="chips" role="radiogroup" aria-label="Trip type" style="margin-bottom:12px">
+    <label class="chip-radio"><input type="radio" name="trip" value="oneway" <%= q.trip === 'oneway' ? 'checked' : '' %>><span>One way</span></label>
+    <label class="chip-radio"><input type="radio" name="trip" value="return" <%= q.trip === 'return' ? 'checked' : '' %>><span>Return</span></label>
+  </div>
+  <div class="row">
+    <div class="field"><label for="a-from">From</label><input id="a-from" name="from" list="airports" required maxlength="3" autocomplete="off" placeholder="DEL" value="<%= q.from %>" style="text-transform:uppercase"></div>
+    <div class="field"><label for="a-to">To</label><input id="a-to" name="to" list="airports" required maxlength="3" autocomplete="off" placeholder="BOM" value="<%= q.to %>" style="text-transform:uppercase"></div>
+    <div class="field"><label for="a-date">Depart</label><input id="a-date" type="date" name="date" required min="<%= today %>" value="<%= q.date %>"></div>
+    <div class="field"><label for="a-ret">Return <span class="muted">(return trips)</span></label><input id="a-ret" type="date" name="ret" min="<%= q.date || today %>" value="<%= q.ret %>"></div>
+  </div>
+  <div class="row">
+    <div class="field"><label for="a-ad">Adults <span class="muted">(12+)</span></label><input id="a-ad" type="number" name="adults" min="1" max="9" value="<%= q.adults %>"></div>
+    <div class="field"><label for="a-ch">Children <span class="muted">(2–11)</span></label><input id="a-ch" type="number" name="children" min="0" max="8" value="<%= q.children %>"></div>
+    <div class="field"><label for="a-in">Infants <span class="muted">(under 2)</span></label><input id="a-in" type="number" name="infants" min="0" max="4" value="<%= q.infants %>"></div>
+    <div class="field"><label for="a-cabin">Cabin</label><select id="a-cabin" name="cabin"><% Object.entries(cabins).forEach(([k, v]) => { %><option value="<%= k %>" <%= q.cabin === k ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+  </div>
+  <div class="actions" style="justify-content:space-between;align-items:center">
+    <label class="check"><input type="checkbox" name="direct" value="1" <%= q.direct ? 'checked' : '' %>> Non-stop only</label>
+    <button class="btn btn-primary"><%- icon('search') %>Search flights</button>
+  </div>
+  <p class="muted" style="font-size:12.5px;margin:8px 0 0">Searching takes 10–30 seconds while the airlines answer.</p>
+</form>
+
+<% if (error) { %><div class="alert error"><%- icon('help') %><div><%= error %></div></div><% } %>
+
+<% if (result && !any) { %>
+  <div class="card empty"><span class="big"><%- icon('plane') %></span><strong>No flights found</strong><p>Try another date, allow connecting flights, or check the airport codes.</p></div>
+<% } else if (result) { %>
+<form method="post" action="/agent/air/review" class="air-results">
+  <% ['from', 'to', 'date', 'ret', 'trip', 'adults', 'children', 'infants', 'cabin'].forEach(k => { %><input type="hidden" name="<%= k %>" value="<%= q[k] %>"><% }) %>
+  <p class="muted" style="margin:4px 0 12px"><%= party %> · <%= cabins[q.cabin] %>. Choose a fare<%= lists.length > 1 ? ' on each leg' : '' %>, then check the price.</p>
+  <div class="<%= lists.length > 1 ? 'grid grid-2' : '' %>">
+  <% lists.forEach(([field, heading, list]) => { %>
+    <section class="card flush" aria-label="<%= heading %>">
+      <div class="card-head"><h2 class="h3"><%= heading %></h2><span class="muted"><%= plural(list.length, 'flight') %></span></div>
+      <% if (!list.length) { %><p class="muted" style="padding:14px 18px">No flights on this leg.</p><% } %>
+      <% list.slice(0, 80).forEach((j, n) => { %>
+        <div class="air-row">
+          <div class="air-main">
+            <div class="air-airline"><b><%= j.airlines.join(' + ') %></b><small class="muted"><%= j.flights.join(', ') %></small></div>
+            <% [j.out, j.back].filter(Boolean).forEach(leg => { %>
+              <div class="air-leg">
+                <div><b><%= hm(leg.dep) %></b><small><%= leg.from %> · <%= dayOf(leg.dep) %></small></div>
+                <div class="air-line"><small><%= dur(leg.minutes) %></small><span></span><small><%= stopsText(leg) %></small></div>
+                <div><b><%= hm(leg.arr) %></b><small><%= leg.to %><%= leg.arr.slice(0, 10) !== leg.dep.slice(0, 10) ? ' · ' + dayOf(leg.arr) : '' %></small></div>
+              </div>
+            <% }) %>
+          </div>
+          <div class="air-fares">
+            <% j.fares.slice(0, 4).forEach((f, k) => { %>
+              <label class="air-fare">
+                <input type="radio" required name="<%= field %>" value="<%= f.id %>" <%= n === 0 && k === 0 && lists.length > 1 ? 'checked' : '' %>>
+                <span><b><%= inr(f.price) %></b><small><%= f.type.replace(/_/g, ' ').toLowerCase() %><%= f.refund ? ' · ' + f.refund : '' %></small><small><%= [f.checkin && 'Bag ' + f.checkin, f.cabinBag && 'Cabin ' + f.cabinBag, f.meal, f.seats && f.seats < 10 ? f.seats + ' left' : ''].filter(Boolean).join(' · ') %></small></span>
+              </label>
+            <% }) %>
+          </div>
+        </div>
+      <% }) %>
+      <% if (list.length > 80) { %><p class="muted" style="padding:10px 18px">Showing the 80 cheapest. Narrow the search (non-stop only) to see others.</p><% } %>
+    </section>
+  <% }) %>
+  </div>
+  <div class="air-go card"><span class="muted">The price is checked again with the airline on the next step.</span><button class="btn btn-primary"><%- icon('check') %>Check price &amp; continue</button></div>
+</form>
+<% } %>
+
+<% if (recent.length) { %>
+  <div class="card flush" style="margin-top:20px">
+    <div class="card-head"><h2 class="h3">Recent flight bookings</h2><a href="/agent/air/orders">All</a></div>
+    <table class="table">
+      <% recent.forEach(o => { %><tr class="click" data-href="/agent/air/orders/<%= o.id %>"><td><b><%= o.title %></b><br><small class="muted"><%= o.code %> · <%= fmtDate(o.travel_date) %></small></td><td><span class="badge <%= o.status %>"><%= o.status %></span></td><td class="num"><%= inr(o.price) %></td></tr><% }) %>
+    </table>
+  </div>
+<% } %>
+<% } %>

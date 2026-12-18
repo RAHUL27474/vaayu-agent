@@ -34,6 +34,9 @@
         <% if (booking.refund_amount != null) { %><dt>Refunded</dt><dd><%= inr(booking.refund_amount) %></dd><% } %>
       </dl>
     </div>
+    <% if (airOrder) { %>
+      <div class="card"><h2 class="h3">Live flight (Tripjack)</h2><p class="muted" style="font-size:13px">Tripjack ref <%= airOrder.tj_booking_id %>. The agent cancels it with the airline from the flight page and the refund follows on its own. Cancelling here only refunds the agent: cancel with Tripjack first.</p><a class="btn btn-sm" href="/admin/air/<%= airOrder.id %>"><%- icon('plane') %>Flight order</a></div>
+    <% } %>
     <% if (booking.status !== 'cancelled') { %>
       <form class="card" method="post" action="/admin/bookings/<%= booking.id %>/cancel" data-confirm="Cancel this booking and refund the agent?">
         <h2 class="h3"><%= booking.status === 'cancel_requested' ? 'Approve cancellation' : 'Cancel booking' %></h2>

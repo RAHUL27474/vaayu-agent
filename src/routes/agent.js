@@ -39,6 +39,8 @@ router.use(limitStaffRole);
 // What the agency still has to fill in before it can book (shown on the dashboard, quotes and settings).
 router.use((req, res, next) => { res.locals.profileGaps = profileGaps(req.agency); res.locals.tierNow = activeTier(req.agency, res.locals.settings); next(); });
 router.use((req, res, next) => { res.locals.agentCan = (href) => staffCan(req.user.agency_role, href.replace(/^\/agent/, '') || '/'); next(); });
+router.use((req, res, next) => { res.locals.liveFlights = require('../tripjack').enabled(); next(); });
+router.use('/air', require('./air'));
 
 const LOGO_TYPES = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
 
@@ -804,7 +806,8 @@ router.get('/bookings/:id', h(async (req, res, next) => {
     booking.quote_id ? one(`SELECT p.image_url, p.city, p.title FROM quote_items i JOIN products p ON p.id = i.product_id
       WHERE i.quote_id = ? ORDER BY i.sort, i.id LIMIT 1`, booking.quote_id) : null,
   ]);
-  res.page('agent/booking', { title: `Booking ${booking.code}`, booking, full, invoices, heroProduct });
+  const airOrder = await one('SELECT id, status FROM air_orders WHERE booking_id = ?', booking.id);
+  res.page('agent/booking', { title: `Booking ${booking.code}`, booking, full, invoices, heroProduct, airOrder });
 }));
 
 router.get('/bookings/:id/voucher', h(async (req, res, next) => {
@@ -817,6 +820,8 @@ router.get('/bookings/:id/voucher', h(async (req, res, next) => {
 router.post('/bookings/:id/cancel', h(async (req, res, next) => {
   const booking = await one("SELECT * FROM bookings WHERE id = ? AND agency_id = ? AND status = 'confirmed'", num(req.params.id), req.agency.id);
   if (!booking) return next();
+  const flight = await one('SELECT id FROM air_orders WHERE booking_id = ?', booking.id);
+  if (flight) throw new svc.AppError('This is a live flight ticket: cancel it from the flight page so the airline cancels it too.');
   await run("UPDATE bookings SET status = 'cancel_requested', cancel_reason = ? WHERE id = ?", str(req.body.reason) || 'Customer request', booking.id);
   await audit(req.user, 'booking.cancel_requested', { entity: 'booking', id: booking.id, summary: booking.code, link: `/admin/bookings/${booking.id}` });
   await notify(null, 'Cancellation request', `${req.agency.name} requested cancellation of ${booking.code}.`, `/admin/bookings/${booking.id}`);

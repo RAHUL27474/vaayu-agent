@@ -1,0 +1,28 @@
+<div class="page-head">
+  <div><h1>Live flights</h1><p>Flights agents booked or held through Tripjack. <%= live ? (test ? 'Tripjack test system: no real tickets.' : 'Tripjack live.') : 'Tripjack is off: no API key is set on this server.' %></p></div>
+</div>
+<nav class="chips filter-chips" style="margin-bottom:14px" aria-label="Status">
+  <a class="<%= !status ? 'on' : '' %>" href="/admin/air">All</a>
+  <% ['booked', 'held', 'unknown', 'cancelling', 'cancelled', 'failed', 'released'].forEach(s => { %><a class="<%= status === s ? 'on' : '' %>" href="/admin/air?status=<%= s %>"><%= STATUS[s] %></a><% }) %>
+</nav>
+<% if (!orders.length) { %>
+  <div class="card empty"><span class="big"><%- icon('plane') %></span><strong>No flights here</strong></div>
+<% } else { %>
+<div class="card flush">
+  <table class="table">
+    <thead><tr><th>Flight</th><th>Agency</th><th>Travel</th><th>PNR</th><th>Tripjack ref</th><th>Status</th><th class="num">Agent pays</th><th class="num">Tripjack fare</th></tr></thead>
+    <% orders.forEach(o => { %>
+      <tr class="click" data-href="/admin/air/<%= o.id %>">
+        <td><b><%= o.title %></b><br><small class="muted"><%= o.code %></small></td>
+        <td><%= o.agency_name %></td>
+        <td><%= fmtDate(o.travel_date) %></td>
+        <td><%= Object.values(o.pnrs || {})[0] || '—' %></td>
+        <td><%= o.tj_booking_id %></td>
+        <td><span class="badge <%= { booked: 'booked', cancelled: 'cancelled', failed: 'cancelled', unknown: 'bad', cancelling: 'cancel_requested', held: 'pending' }[o.status] || 'draft' %>"><%= STATUS[o.status] || o.status %></span></td>
+        <td class="num"><%= inr(o.price) %></td>
+        <td class="num"><%= inr(o.fare_total) %></td>
+      </tr>
+    <% }) %>
+  </table>
+</div>
+<% } %>

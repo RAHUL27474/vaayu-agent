@@ -17,6 +17,7 @@ const { paging, pageOf } = require('../paging');
 const { wantsXlsx, MAX_ROWS } = require('../exports');
 const { reportPeriod, sendCsv, txnLabel, TXN_LABELS, normUtr } = require('../report-utils');
 const { destinationPhoto, cityPhoto } = require('../destination-photos');
+const air = require('../air');
 const indiaToday = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 
 const router = express.Router();
@@ -488,7 +489,8 @@ router.get('/bookings/:id', h(async (req, res, next) => {
     booking.quote_id ? svc.getQuote(booking.quote_id) : null,
     all('SELECT * FROM invoices WHERE booking_id = ? OR (quote_id = ? AND quote_id IS NOT NULL) ORDER BY id DESC', booking.id, booking.quote_id),
   ]);
-  res.page('admin/booking', { title: `Booking ${booking.code}`, booking, full, invoices });
+  const airOrder = await one('SELECT id, status, tj_booking_id, pnrs FROM air_orders WHERE booking_id = ?', booking.id);
+  res.page('admin/booking', { title: `Booking ${booking.code}`, booking, full, invoices, airOrder });
 }));
 
 router.post('/bookings/:id/cancel', h(async (req, res) => {
@@ -792,6 +794,33 @@ router.post('/settings', h(async (req, res) => {
   if (changed.length) await audit(req.user, 'settings.updated', { entity: 'settings', summary: changed.map(nice).join(', '), link: '/admin/settings' });
   req.flash('success', 'Settings saved.');
   res.redirect('/admin/settings');
+}));
+
+// ---------- live flights (Tripjack) ----------
+
+router.get('/air', h(async (req, res) => {
+  const status = str(req.query.status);
+  const orders = (await all(`SELECT o.*, a.name AS agency_name FROM air_orders o JOIN agencies a ON a.id = o.agency_id
+    WHERE o.status <> 'review' ${status ? 'AND o.status = ?' : ''} ORDER BY o.id DESC LIMIT 300`, ...(status ? [status] : []))).map(air.present);
+  res.page('admin/air', { title: 'Live flights', orders, status, STATUS: air.STATUS, live: require('../tripjack').enabled(), test: require('../tripjack').isTest() });
+}));
+
+router.get('/air/:id', h(async (req, res, next) => {
+  const order = await air.getOrder(num(req.params.id));
+  if (!order) return next();
+  const owner = await one('SELECT id, name FROM agencies WHERE id = ?', order.agency_id);
+  res.page('admin/air-order', { title: `Flight ${order.code}`, order, owner, STATUS: air.STATUS });
+}));
+
+router.post('/air/:id/refresh', h(async (req, res) => {
+  const id = num(req.params.id);
+  try {
+    const s = await air.refresh(id, null);
+    req.flash('success', `Checked with Tripjack: ${air.STATUS[s] || s}.`);
+  } catch (e) {
+    req.flash('error', e.message);
+  }
+  res.redirect(`/admin/air/${id}`);
 }));
 
 module.exports = router;

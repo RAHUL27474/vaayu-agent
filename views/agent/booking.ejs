@@ -57,6 +57,8 @@
     </div>
     <% if (booking.status === 'confirmed' && dd !== null && dd < 0) { %>
       <div class="card"><h2 class="h3">Trip completed</h2><p class="muted" style="font-size:13px;margin-bottom:12px">Hope <%= who || 'your customers' %> had a great time. Anything to sort out after the trip?</p><a class="btn btn-sm" href="/agent/support?booking=<%= booking.code %>#new">Raise a support ticket</a></div>
+    <% } else if (airOrder) { %>
+      <div class="card"><h2 class="h3">Flight ticket</h2><p class="muted" style="font-size:13px;margin-bottom:12px">PNR, travellers and cancellation with the airline are on the flight page.</p><a class="btn btn-sm" href="/agent/air/orders/<%= airOrder.id %>"><%- icon('plane') %>Open flight</a></div>
     <% } else if (booking.status === 'confirmed') { %>
       <form class="card" method="post" action="/agent/bookings/<%= booking.id %>/cancel" data-confirm="Request cancellation of this booking?">
         <h2 class="h3">Request cancellation</h2>

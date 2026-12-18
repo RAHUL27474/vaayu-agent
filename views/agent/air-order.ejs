@@ -1,0 +1,134 @@
+<%
+  const o = order;
+  const hm = (iso) => (iso || '').slice(11, 16);
+  const req = o.requirements || {};
+  const labels = { ADULT: 'Adult', CHILD: 'Child', INFANT: 'Infant' };
+  const party = PAX_TYPES.filter(t => o.pax[t]).map(t => `${o.pax[t]} ${labels[t].toLowerCase()}${o.pax[t] > 1 ? (t === 'CHILD' ? 'ren' : 's') : ''}`).join(', ');
+  const pnrList = Object.entries(o.pnrs || {});
+  const minsLeft = o.price_valid_until ? Math.max(0, Math.round((Date.parse(o.price_valid_until.replace(' ', 'T') + 'Z') - Date.now()) / 60000)) : 0;
+  const badge = { booked: 'booked', held: 'pending', cancelled: 'cancelled', failed: 'cancelled', released: 'expired', cancelling: 'cancel_requested', unknown: 'pending' }[o.status] || 'draft';
+%>
+<a href="/agent/air/orders"><%- icon('arrowLeft') %>Flight bookings</a>
+<div class="page-head">
+  <div><h1><%= o.title %></h1><p><%= o.code %> · <%= party %> · <%= (o.fareInfo && o.fareInfo.cabin) || '' %> · <span class="badge <%= badge %>"><%= STATUS[o.status] || o.status %></span></p></div>
+  <% if (['held', 'unknown', 'booked', 'cancelling'].includes(o.status)) { %>
+    <form method="post" action="/agent/air/orders/<%= o.id %>/refresh"><button class="btn"><%- icon('activity') %>Check status</button></form>
+  <% } %>
+</div>
+<% if (flightTest) { %><div class="alert info"><%- icon('help') %><div>Test mode: this is Tripjack's test system. No real ticket is issued and the PNR is not valid at the airport.</div></div><% } %>
+<% if (o.note && !['booked', 'cancelled'].includes(o.status)) { %><div class="alert error"><%- icon('help') %><div><%= o.note %></div></div><% } %>
+<% (o.alerts || []).forEach(a => { %><div class="alert error"><%- icon('help') %><div>The airline changed the fare<%= a.old ? ` from ${inr(a.old)}` : '' %><%= a.now ? ` to ${inr(a.now)}` : '' %>. The price below is the new one.</div></div><% }) %>
+
+<div class="split">
+  <div>
+    <div class="card flush">
+      <div class="card-head"><h2 class="h3">Flights</h2><span class="muted"><%= [o.fareInfo.type && o.fareInfo.type.replace(/_/g, ' ').toLowerCase(), o.fareInfo.refund].filter(Boolean).join(' · ') %></span></div>
+      <table class="table">
+        <thead><tr><th>Flight</th><th>Departs</th><th>Arrives</th><% if (pnrList.length) { %><th>PNR</th><% } %></tr></thead>
+        <% o.segments.forEach(s => { const pnr = (o.pnrs || {})[`${s.from}-${s.to}`] || ''; %>
+          <tr>
+            <td><b><%= s.flight %></b><br><small class="muted"><%= s.airline %><%= s.isReturn ? ' · return' : '' %></small></td>
+            <td><b><%= s.from %> <%= hm(s.dep) %></b><br><small class="muted"><%= fmtDate(s.dep.slice(0, 10)) %> · <%= s.fromCity %><%= s.fromTerminal ? ', ' + s.fromTerminal : '' %></small></td>
+            <td><b><%= s.to %> <%= hm(s.arr) %></b><br><small class="muted"><%= fmtDate(s.arr.slice(0, 10)) %> · <%= s.toCity %><%= s.toTerminal ? ', ' + s.toTerminal : '' %></small></td>
+            <% if (pnrList.length) { %><td><b><%= pnr %></b></td><% } %>
+          </tr>
+        <% }) %>
+      </table>
+      <p class="muted" style="padding:0 18px 14px;font-size:13px"><%= [o.fareInfo.checkin && `Check-in baggage ${o.fareInfo.checkin}`, o.fareInfo.cabinBag && `cabin ${o.fareInfo.cabinBag}`].filter(Boolean).join(', ') || 'Baggage as per the airline.' %> Times are local at each airport.</p>
+    </div>
+
+    <% if (o.status === 'review' && o.priceValid) { %>
+    <form class="card" method="post" action="/agent/air/orders/<%= o.id %>/book" id="pax-form">
+      <h2 class="h3">Travellers</h2>
+      <p class="muted" style="font-size:13px;margin:-4px 0 14px">Names exactly as on the passport or ID: first name and last name. A name can't be changed after booking.</p>
+      <% PAX_TYPES.forEach(t => { for (let i = 0; i < (o.pax[t] || 0); i++) { const k = `${t}_${i}_`; %>
+        <fieldset class="pax">
+          <legend><%= labels[t] %> <%= i + 1 %></legend>
+          <div class="row">
+            <div class="field"><label for="<%= k %>ti">Title</label><select id="<%= k %>ti" name="<%= k %>ti" required><% TITLES[t].forEach(x => { %><option><%= x %></option><% }) %></select></div>
+            <div class="field"><label for="<%= k %>fN">First name</label><input id="<%= k %>fN" name="<%= k %>fN" required maxlength="<%= req.nameMax || 32 %>" pattern="[A-Za-z][A-Za-z ]*" autocomplete="off"></div>
+            <div class="field"><label for="<%= k %>lN">Last name</label><input id="<%= k %>lN" name="<%= k %>lN" required maxlength="<%= req.nameMax || 32 %>" pattern="[A-Za-z][A-Za-z ]*" autocomplete="off"></div>
+            <div class="field"><label for="<%= k %>dob">Date of birth<%= req.dob && req.dob[t] ? '' : ' (optional)' %></label><input id="<%= k %>dob" type="date" name="<%= k %>dob" max="<%= today %>" <%= req.dob && req.dob[t] ? 'required' : '' %>></div>
+          </div>
+          <% if (req.passport) { %>
+          <div class="row">
+            <div class="field"><label for="<%= k %>pNum">Passport number</label><input id="<%= k %>pNum" name="<%= k %>pNum" required maxlength="12" style="text-transform:uppercase"></div>
+            <div class="field"><label for="<%= k %>eD">Passport expiry</label><input id="<%= k %>eD" type="date" name="<%= k %>eD" required min="<%= o.return_date || o.travel_date %>"></div>
+            <div class="field"><label for="<%= k %>pNat">Nationality</label><input id="<%= k %>pNat" name="<%= k %>pNat" value="IN" maxlength="2" required style="text-transform:uppercase"></div>
+            <% if (req.passportIssueDate) { %><div class="field"><label for="<%= k %>pid">Passport issued on</label><input id="<%= k %>pid" type="date" name="<%= k %>pid" required max="<%= today %>"></div><% } %>
+          </div>
+          <% } %>
+        </fieldset>
+      <% } }) %>
+      <h2 class="h3" style="margin-top:8px">E-ticket goes to</h2>
+      <div class="row">
+        <div class="field"><label for="c-email">Email</label><input id="c-email" type="email" name="email" required value="<%= agency.email || '' %>"></div>
+        <div class="field"><label for="c-phone">Mobile</label><input id="c-phone" name="phone" inputmode="tel" required placeholder="10-digit mobile" value="<%= (agency.phone || '').replace(/[^\d]/g, '').slice(-10) %>"></div>
+      </div>
+      <div class="actions" style="flex-wrap:wrap;gap:10px">
+        <button class="btn btn-primary"><%- icon('check') %>Book now · <%= inr(o.price) %></button>
+        <% if (req.hold) { %><button class="btn" formaction="/agent/air/orders/<%= o.id %>/hold"><%- icon('clock') %>Hold seats (pay later)</button><% } %>
+      </div>
+      <p class="muted" style="font-size:12.5px;margin:10px 0 0">Book now pays VaayuTrip from your wallet, then credit<%= gstOn ? ', plus GST' : '' %>. Hold keeps the seats without payment until the airline's time limit.</p>
+    </form>
+    <% } else if (o.status === 'review') { %>
+      <div class="card empty"><span class="big"><%- icon('clock') %></span><strong>This fare has expired</strong><p>Airline fares are held for about 14 minutes. Search again for the current fare.</p><div class="empty-actions"><a class="btn btn-primary" href="/agent/air">Search again</a></div></div>
+    <% } %>
+
+    <% if ((o.travellers || []).length && o.status !== 'review') { %>
+    <div class="card flush">
+      <div class="card-head"><h2 class="h3">Travellers</h2></div>
+      <table class="table">
+        <% o.travellers.forEach(t => { %><tr><td><b><%= t.ti %> <%= t.fN %> <%= t.lN %></b></td><td><%= labels[t.pt] %></td><td><%= t.dob ? fmtDate(t.dob) : '' %></td><td><%= t.pNum ? 'Passport ' + t.pNum : '' %></td></tr><% }) %>
+      </table>
+    </div>
+    <% } %>
+
+    <% if (charges) { %>
+    <form class="card" method="post" action="/agent/air/orders/<%= o.id %>/cancel">
+      <h2 class="h3">Cancel this flight</h2>
+      <% if (charges.error) { %>
+        <div class="alert info"><%- icon('help') %><div><%= charges.error %> You can still cancel: the refund is what the airline returns after its charges.</div></div>
+      <% } else { %>
+      <dl class="kv" style="margin-bottom:14px">
+        <dt>Airline fare</dt><dd><%= inr(charges.fare) %></dd>
+        <dt>Cancellation charges</dt><dd><%= inr(charges.charges) %></dd>
+        <dt>Refund to you</dt><dd class="profit"><%= inr(charges.refund) %></dd>
+      </dl>
+      <% } %>
+      <p class="muted" style="font-size:13px">VaayuTrip's service margin is not refunded. The airline's charges can change until the cancellation is sent.</p>
+      <div class="field"><label for="reason">Reason</label><input id="reason" name="reason" maxlength="200" placeholder="Customer request"></div>
+      <button class="btn btn-danger" data-confirm="Cancel <%= o.title %> with the airline? This can't be undone."><%- icon('x') %>Cancel with the airline</button>
+    </form>
+    <% } %>
+  </div>
+
+  <div class="side-sticky">
+    <div class="card">
+      <dl class="kv">
+        <dt>You pay VaayuTrip</dt><dd><b><%= inr(o.price) %></b><%= gstOn ? ' + GST' : '' %></dd>
+        <dt>Travel</dt><dd><%= fmtDate(o.travel_date) %><%= o.return_date ? ' – ' + fmtDate(o.return_date) : '' %></dd>
+        <% if (o.status === 'review' && o.priceValid) { %><dt>Fare valid</dt><dd><%= minsLeft %> more minute<%= minsLeft === 1 ? '' : 's' %></dd><% } %>
+        <% if (o.hold_until) { %><dt>Hold until</dt><dd><%= o.hold_until.replace('T', ' ').slice(0, 16) %></dd><% } %>
+        <% if (pnrList.length) { %><dt>PNR</dt><dd><%= pnrList.map(([k, v]) => `${v} (${k})`).join(', ') %></dd><% } %>
+        <dt>Tripjack ref</dt><dd><%= o.tj_booking_id %></dd>
+        <% if (o.refund != null) { %><dt>Refunded</dt><dd class="profit"><%= inr(o.refund) %></dd><% } %>
+      </dl>
+    </div>
+    <% if (o.status === 'held') { %>
+      <div class="card">
+        <h2 class="h3">Seats on hold</h2>
+        <p class="muted" style="font-size:13px">Nothing is charged yet. Confirm to pay and issue the ticket; the airline may release the hold at any time before that.</p>
+        <form method="post" action="/agent/air/orders/<%= o.id %>/confirm"><button class="btn btn-primary btn-block"><%- icon('check') %>Pay &amp; issue ticket · <%= inr(o.price) %></button></form>
+        <form method="post" action="/agent/air/orders/<%= o.id %>/release" style="margin-top:8px"><button class="btn btn-block" data-confirm="Release the held seats?">Release the hold</button></form>
+      </div>
+    <% } %>
+    <% if (o.status === 'booked') { %>
+      <div class="card">
+        <% if (o.booking_id) { %><a class="btn btn-block" href="/agent/bookings/<%= o.booking_id %>"><%- icon('clipboard') %>Booking &amp; invoice</a><% } %>
+        <% if (o.quote_id) { %><a class="btn btn-block" style="margin-top:8px" href="/agent/quotes/<%= o.quote_id %>"><%- icon('file') %>Quote for your customer</a><% } %>
+        <% if (!charges) { %><a class="btn btn-block" style="margin-top:8px" href="/agent/air/orders/<%= o.id %>?cancel=1"><%- icon('x') %>Cancel this flight…</a><% } %>
+      </div>
+    <% } %>
+  </div>
+</div>
