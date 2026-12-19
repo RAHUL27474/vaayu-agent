@@ -37,7 +37,7 @@ router.get('/', act(async (req, res) => {
       error = e.message;
     }
   }
-  res.page('agent/air', { title: 'Flights', q, result, error, airports: air.AIRPORTS, cabins: air.CABINS, recent: await air.ordersOf(req.agency.id, { limit: 5 }) });
+  res.page('agent/air', { title: 'Flights', q, result, error, airports: air.AIRPORTS, cabins: air.CABINS, STATUS: air.STATUS, recent: await air.ordersOf(req.agency.id, { limit: 5 }) });
 }));
 
 router.post('/review', requireActiveAgency, act(async (req, res) => {

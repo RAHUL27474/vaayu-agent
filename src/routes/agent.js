@@ -806,7 +806,8 @@ router.get('/bookings/:id', h(async (req, res, next) => {
     booking.quote_id ? one(`SELECT p.image_url, p.city, p.title FROM quote_items i JOIN products p ON p.id = i.product_id
       WHERE i.quote_id = ? ORDER BY i.sort, i.id LIMIT 1`, booking.quote_id) : null,
   ]);
-  const airOrder = await one('SELECT id, status FROM air_orders WHERE booking_id = ?', booking.id);
+  const airOrder = await one('SELECT id, status, segments FROM air_orders WHERE booking_id = ?', booking.id);
+  if (airOrder) airOrder.city = (JSON.parse(airOrder.segments || '[]').filter((s) => !s.isReturn).pop() || {}).toCity || '';
   res.page('agent/booking', { title: `Booking ${booking.code}`, booking, full, invoices, heroProduct, airOrder });
 }));
 

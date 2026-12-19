@@ -3023,3 +3023,5 @@ fieldset.pax { border: 1px solid var(--line); border-radius: 10px; padding: 12px
 fieldset.pax legend { font-weight: 600; font-size: 13px; padding: 0 6px; }
 @media (max-width: 760px) { .air-row { grid-template-columns: 1fr; } }
 .btn-block { display: flex; width: 100%; justify-content: center; }
+/* The price-check bar stays above the phone's bottom menu. */
+@media (max-width: 860px) { body:has(.bottom-nav) .air-go { bottom: calc(76px + env(safe-area-inset-bottom)); } }

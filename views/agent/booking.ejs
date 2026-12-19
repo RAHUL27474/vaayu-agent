@@ -1,11 +1,14 @@
 <a href="/agent/bookings"><%- icon('arrowLeft') %>All bookings</a>
 <%
   const [tripName, who] = booking.title.split(' — ');
-  const dest = full && full.quote && full.quote.package_snapshot ? (JSON.parse(full.quote.package_snapshot).destination || '') : '';
+  const dest = full && full.quote && full.quote.package_snapshot ? (JSON.parse(full.quote.package_snapshot).destination || '') : airOrder ? airOrder.city : '';
   const dd = booking.travel_date ? Math.round((Date.parse(booking.travel_date + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5) : null;
   const when = dd === null ? '' : booking.status !== 'confirmed' ? '' : dd > 1 ? `in ${dd} days` : dd === 1 ? 'tomorrow' : dd === 0 ? 'today' : 'travelled';
+  // Without a real photo the cover is a card with the place's name printed on it, which would show through the title here.
+  const heroImg = cover(dest || !heroProduct ? { destination: dest, city: dest, title: tripName } : heroProduct, 1600);
+  const heroBg = heroImg.startsWith('/cover/') ? 'linear-gradient(120deg, #0b2a45, #0f5f8f)' : `url('${heroImg.replace(/["'()\\<>]/g, encodeURIComponent)}')`;
 %>
-<section class="trip-hero" style="--trip-img:url('<%= cover(dest || !heroProduct ? { destination: dest, city: dest, title: tripName } : heroProduct, 1600) %>')">
+<section class="trip-hero" style="--trip-img:<%- heroBg %>">
   <div>
     <p class="trip-kicker"><%= who ? `${who}'s trip` : 'Trip' %><%= when ? ` · ${when}` : '' %></p>
     <h1><%= tripName %></h1>

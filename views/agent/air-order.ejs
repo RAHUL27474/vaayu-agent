@@ -34,7 +34,7 @@
           </tr>
         <% }) %>
       </table>
-      <p class="muted" style="padding:0 18px 14px;font-size:13px"><%= [o.fareInfo.checkin && `Check-in baggage ${o.fareInfo.checkin}`, o.fareInfo.cabinBag && `cabin ${o.fareInfo.cabinBag}`].filter(Boolean).join(', ') || 'Baggage as per the airline.' %> Times are local at each airport.</p>
+      <p class="muted" style="padding:0 18px 14px;font-size:13px"><%= [o.fareInfo.checkin && `Check-in baggage ${o.fareInfo.checkin}`, o.fareInfo.cabinBag && `cabin ${o.fareInfo.cabinBag}`].filter(Boolean).join(', ') || 'Baggage as per the airline' %>. Times are local at each airport.</p>
     </div>
 
     <% if (o.status === 'review' && o.priceValid) { %>

@@ -89,7 +89,7 @@
   <div class="card flush" style="margin-top:20px">
     <div class="card-head"><h2 class="h3">Recent flight bookings</h2><a href="/agent/air/orders">All</a></div>
     <table class="table">
-      <% recent.forEach(o => { %><tr class="click" data-href="/agent/air/orders/<%= o.id %>"><td><b><%= o.title %></b><br><small class="muted"><%= o.code %> · <%= fmtDate(o.travel_date) %></small></td><td><span class="badge <%= o.status %>"><%= o.status %></span></td><td class="num"><%= inr(o.price) %></td></tr><% }) %>
+      <% recent.forEach(o => { %><tr class="click" data-href="/agent/air/orders/<%= o.id %>"><td><b><%= o.title %></b><br><small class="muted"><%= o.code %> · <%= fmtDate(o.travel_date) %></small></td><td><span class="badge <%= { booked: 'booked', held: 'pending', cancelled: 'cancelled', failed: 'cancelled', released: 'expired', cancelling: 'cancel_requested', unknown: 'pending' }[o.status] || 'draft' %>"><%= STATUS[o.status] || o.status %></span></td><td class="num"><%= inr(o.price) %></td></tr><% }) %>
     </table>
   </div>
 <% } %>
