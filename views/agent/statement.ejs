@@ -6,7 +6,7 @@
 <div class="doc-wrap">
   <div class="doc-toolbar no-print">
     <a class="btn" href="<%= back %>"><%- icon('arrowLeft') %>Back</a>
-    <form method="get" action="/agent/wallet/statement" class="statement-range">
+    <form method="get" data-live-filter action="/agent/wallet/statement" class="statement-range">
       <label class="sr-only" for="s-from">From</label><input id="s-from" type="date" name="from" value="<%= from %>">
       <span class="muted">to</span>
       <label class="sr-only" for="s-to">To</label><input id="s-to" type="date" name="to" value="<%= to %>">

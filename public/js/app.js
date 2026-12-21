@@ -556,3 +556,50 @@ if (itemList) {
   document.addEventListener('click', (e) => { if (e.target.closest('[data-add-row]')) setTimeout(fillAll, 0); });
   fillAll();
 }
+
+// List filters (forms marked data-live-filter) apply on their own: a dropdown or tick at once, typed text and dates
+// once typing pauses. After the page reloads, the cursor goes back into the box that was being typed in.
+(() => {
+  const KEY = 'liveFilterFocus';
+  let timer = null;
+  const send = (form, field) => {
+    clearTimeout(timer);
+    if (field && field.name && 'selectionStart' in field) {
+      try { sessionStorage.setItem(KEY, JSON.stringify({ path: location.pathname, name: field.name, at: field.selectionStart })); } catch { /* private mode */ }
+    }
+    if (form.requestSubmit) form.requestSubmit(); else form.submit();
+  };
+  const isText = (el) => el.matches('input:not([type]), input[type=search], input[type=text], input[type=number], input[type=date], input[type=month], input[type=email], input[type=tel]');
+  document.addEventListener('input', (e) => {
+    const form = e.target.closest('form[data-live-filter]');
+    if (!form || !isText(e.target) || e.isComposing) return;
+    const field = e.target;
+    const before = field.dataset.liveLast ?? field.defaultValue;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (field.value === before) return;
+      if (field.type === 'date' && field.value && !/^\d{4}-\d{2}-\d{2}$/.test(field.value)) return;
+      field.dataset.liveLast = field.value;
+      send(form, field);
+    }, field.type === 'date' ? 900 : 500);
+  });
+  document.addEventListener('change', (e) => {
+    const form = e.target.closest('form[data-live-filter]');
+    if (!form || isText(e.target)) return;
+    send(form, null);
+  });
+  // Enter while typing sends now rather than after the pause.
+  document.addEventListener('submit', (e) => { if (e.target.matches('form[data-live-filter]')) clearTimeout(timer); });
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    sessionStorage.removeItem(KEY);
+    if (saved && saved.path === location.pathname) {
+      const box = document.querySelector(`form[data-live-filter] [name="${CSS.escape(saved.name)}"]`);
+      if (box) {
+        box.focus({ preventScroll: true });
+        const at = Math.min(saved.at ?? box.value.length, box.value.length);
+        try { box.setSelectionRange(at, at); } catch { /* dates have no caret */ }
+      }
+    }
+  } catch { /* nothing saved */ }
+})();

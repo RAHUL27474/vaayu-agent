@@ -6,7 +6,7 @@
     <a class="btn btn-primary" href="/backend/products/new<%= f.kind ? `?kind=${f.kind}` : '' %>"><%- icon('plus') %>Add <%= cfg ? cfg.label.toLowerCase() : 'inventory' %></a>
   </div>
 </div>
-<form class="card" method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;padding:14px 16px">
+<form class="card" method="get" data-live-filter style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;padding:14px 16px">
   <div><label for="f-kind">Type</label><select id="f-kind" name="kind"><option value="">All types</option><% Object.entries(kinds).forEach(([k, c]) => { %><option value="<%= k %>" <%= k === f.kind ? 'selected' : '' %>><%= c.plural %></option><% }) %></select></div>
   <div><label for="f-dest">Destination</label><select id="f-dest" name="dest"><option value="">All</option><% destinations.forEach(d => { %><option <%= d === f.dest ? 'selected' : '' %>><%= d %></option><% }) %></select></div>
   <div><label for="f-status">Status</label><select id="f-status" name="status"><option value="">Any</option><option value="published" <%= f.status === 'published' ? 'selected' : '' %>>Published</option><option value="draft" <%= f.status === 'draft' ? 'selected' : '' %>>Draft</option></select></div>

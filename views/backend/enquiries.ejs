@@ -12,7 +12,7 @@
   <a class="<%= mine ? 'on' : '' %>" href="<%= qs({ mine: mine ? '' : '1' }) %>">Assigned to me</a>
 </nav>
 
-<form class="card filter-bar enq-search" method="get" role="search" aria-label="Search enquiries">
+<form class="card filter-bar enq-search" method="get" data-live-filter role="search" aria-label="Search enquiries">
   <% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
   <% if (mine) { %><input type="hidden" name="mine" value="1"><% } %>
   <div><label for="enq-q">Search</label><input id="enq-q" type="search" name="q" value="<%= q %>" placeholder="Name, phone, email, agency or city"></div>

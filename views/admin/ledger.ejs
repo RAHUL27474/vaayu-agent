@@ -25,7 +25,7 @@
   <div class="stat"><div class="label">Entries in this view</div><div class="value"><%= total %></div><div class="sub"><%= fmtDate(from) %> – <%= fmtDate(to) %></div></div>
 </div>
 
-<form class="card filter-bar" method="get" action="/admin/ledger">
+<form class="card filter-bar" method="get" data-live-filter action="/admin/ledger">
   <div class="field"><label for="l-agency">Agent</label>
     <select id="l-agency" name="agency"><option value="">All agents</option><% agencies.forEach(a => { %><option value="<%= a.id %>" <%= agencyId === a.id ? 'selected' : '' %>><%= a.name %></option><% }) %></select></div>
   <div class="field"><label for="l-type">Type</label>
