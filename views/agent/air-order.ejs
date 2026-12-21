@@ -17,7 +17,13 @@
 </div>
 <% if (flightTest) { %><div class="alert info"><%- icon('help') %><div>Test mode: this is Tripjack's test system. No real ticket is issued and the PNR is not valid at the airport.</div></div><% } %>
 <% if (o.note && !['booked', 'cancelled'].includes(o.status)) { %><div class="alert error"><%- icon('help') %><div><%= o.note %></div></div><% } %>
-<% (o.alerts || []).forEach(a => { %><div class="alert error"><%- icon('help') %><div>The airline changed the fare<%= a.old ? ` from ${inr(a.old)}` : '' %><%= a.now ? ` to ${inr(a.now)}` : '' %>. The price below is the new one.</div></div><% }) %>
+<% if (o.status === 'review') (o.alerts || []).forEach(a => { const up = a.old && a.now ? Math.round((a.now - a.old) * (1 + (o.margin_pct || 0) / 100) * 100) / 100 : 0; %>
+  <div class="alert <%= up > 0 ? 'error' : 'info' %>"><%- icon('help') %><div>
+    <b>The airline changed this fare since the search.</b>
+    <% if (up) { %> The price is <%= inr(Math.abs(up)) %> <%= up > 0 ? 'higher' : 'lower' %>: <%= inr(o.price) %> now.<% } %>
+    <% (a.changes || []).forEach(c => { %><br><%= c.key %>: <s><%= c.old %></s> → <b><%= c.now %></b><% }) %>
+  </div></div>
+<% }) %>
 
 <div class="split">
   <div>

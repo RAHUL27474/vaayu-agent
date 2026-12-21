@@ -160,7 +160,8 @@ function requirementsOf(c = {}) {
   const dob = c.dob || {};
   const pcs = c.pcs || {};
   return {
-    dob: { ADULT: Boolean(dob.adobr), CHILD: Boolean(dob.cdobr), INFANT: Boolean(dob.idobr) },
+    // pcs.dobe: the airline wants every traveller's date of birth (full-service carriers on international routes).
+    dob: { ADULT: Boolean(dob.adobr || pcs.dobe), CHILD: Boolean(dob.cdobr || pcs.dobe), INFANT: Boolean(dob.idobr || pcs.dobe) },
     passport: Boolean(pcs.pm || pcs.pped || c.ipa),
     passportIssueDate: Boolean(pcs.pid),
     hold: Boolean(c.isBA),
@@ -182,6 +183,9 @@ async function review(user, agency, priceIds, q) {
   const fc = r.totalPriceInfo.totalFareDetail.fC;
   const tf = round2(Number(fc.TF) || 0);
   const req = requirementsOf(r.conditions);
+  // Low-cost airlines don't ask for passports through Tripjack even abroad, but the traveller needs one at the airport.
+  const abroad = (r.tripInfos || []).some((t) => t.sI.some((x) => (x.da.countryCode && x.da.countryCode !== 'IN') || (x.aa.countryCode && x.aa.countryCode !== 'IN')));
+  if (abroad) req.passport = true;
   const pax = paxOf(q);
   const fares = (r.tripInfos || []).flatMap((t) => t.totalPriceList || []);
   const a = fares[0] && fares[0].fd && fares[0].fd.ADULT ? fares[0].fd.ADULT : {};
@@ -194,7 +198,10 @@ async function review(user, agency, priceIds, q) {
      VALUES (?, ?, ?, ?, 'review', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     agency.id, user.id, code('FL'), r.bookingId, title, q.date, q.ret || null, JSON.stringify(pax), JSON.stringify(segs), tf, round2(tf * (1 + margin / 100)), margin,
     JSON.stringify(req), JSON.stringify({ refund: REFUND[a.rT] || '', checkin: (a.bI && a.bI.iB) || '', cabinBag: (a.bI && a.bI.cB) || '', type: (fares[0] && fares[0].fareIdentifier) || '', cabin: CABINS[q.cabin] }),
-    JSON.stringify((r.alerts || []).map((x) => ({ type: x.type, old: x.oldFare, now: x.newFare }))), inSeconds(req.validSeconds - 30),
+    JSON.stringify((r.alerts || []).map((x) => ({
+      type: x.type, old: x.oldFare, now: x.newFare,
+      changes: Object.values(x.miscAlert || {}).flat().map((m) => ({ key: m.key, old: m.oldValue, now: m.newValue })),
+    }))), inSeconds(req.validSeconds - 30),
   )).lastInsertRowid;
 }
 
